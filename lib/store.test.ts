@@ -1,0 +1,125 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { beforeEach, describe, expect, it } from "vitest";
+import { migrateLocal } from "./migrate";
+import { supabaseStore } from "./store";
+
+type Call = [string, ...unknown[]];
+
+/** Records every query-builder call and answers with canned results keyed "table.operation". */
+function fakeDb(results: Record<string, { data?: unknown; error?: { message: string } | null }>) {
+  const log: { table: string; calls: Call[] }[] = [];
+  const db = {
+    from(table: string) {
+      const entry = { table, calls: [] as Call[] };
+      log.push(entry);
+      const builder: unknown = new Proxy({}, {
+        get(_t, prop: string) {
+          if (prop === "then") {
+            return (resolve: (v: unknown) => void) => {
+              const op = entry.calls.find((c) => ["insert", "delete", "select"].includes(c[0]))![0];
+              resolve({ data: null, error: null, ...results[`${table}.${op}`] });
+            };
+          }
+          return (...args: unknown[]) => { entry.calls.push([prop, ...args]); return builder; };
+        },
+      });
+      return builder;
+    },
+  };
+  return { db: db as unknown as SupabaseClient, log };
+}
+
+const ID = "11111111-1111-4111-8111-111111111111";
+const textRow = { id: ID, script: "kanji", title: "T", tag: "Wikipedia", words: [], source: { label: "L", href: "h" }, created_at: "2026-01-01T00:00:00Z" };
+const attemptRow = { id: "a1", script: "kanji", text_key: `kanji:text:${ID}`, title: "T", mode: "word", score: 9, total: 10, pct: 90, created_at: "2026-01-02T00:00:00Z" };
+
+describe("supabaseStore", () => {
+  it("lists a script's texts newest first and maps rows", async () => {
+    const { db, log } = fakeDb({ "saved_texts.select": { data: [textRow] } });
+    const [t] = await supabaseStore(db).listTexts("kanji");
+    expect(t).toMatchObject({ id: ID, title: "T", createdAt: Date.parse(textRow.created_at), source: { label: "L", href: "h" } });
+    expect(log[0].calls).toContainEqual(["eq", "script", "kanji"]);
+    expect(log[0].calls).toContainEqual(["order", "created_at", { ascending: false }]);
+  });
+
+  it("does not query for ids that are not UUIDs (guest-mode ids)", async () => {
+    const { db, log } = fakeDb({});
+    expect(await supabaseStore(db).getText("ab12cd34")).toBeUndefined();
+    expect(log).toHaveLength(0);
+  });
+
+  it("inserts a text without sending a user id, and returns the saved row", async () => {
+    const { db, log } = fakeDb({ "saved_texts.insert": { data: textRow } });
+    const saved = await supabaseStore(db).saveText({ script: "kanji", title: "T", tag: "Wikipedia", words: [], source: undefined });
+    const payload = log[0].calls.find((c) => c[0] === "insert")![1] as Record<string, unknown>;
+    expect(payload).toEqual({ script: "kanji", title: "T", tag: "Wikipedia", words: [], source: null });
+    expect(saved.id).toBe(ID);
+  });
+
+  it("records an attempt and maps text_key, pct and time", async () => {
+    const { db, log } = fakeDb({ "attempts.insert": { data: attemptRow } });
+    const a = await supabaseStore(db).recordAttempt({ script: "kanji", textKey: `kanji:text:${ID}`, title: "T", mode: "word", score: 9, total: 10 });
+    expect(log[0].calls.find((c) => c[0] === "insert")![1]).toEqual({ script: "kanji", text_key: `kanji:text:${ID}`, title: "T", mode: "word", score: 9, total: 10, detail: null });
+    expect(a).toMatchObject({ textKey: `kanji:text:${ID}`, pct: 90, at: Date.parse(attemptRow.created_at) });
+  });
+
+  it("deletes a text's attempts, then the text", async () => {
+    const { db, log } = fakeDb({});
+    await supabaseStore(db).deleteText({ id: ID, script: "kanji", title: "T", tag: "x", words: [], createdAt: 1 });
+    expect(log.map((l) => l.table)).toEqual(["attempts", "saved_texts"]);
+    expect(log[0].calls).toContainEqual(["eq", "text_key", `kanji:text:${ID}`]);
+  });
+
+  it("surfaces database errors", async () => {
+    const { db } = fakeDb({ "attempts.select": { error: { message: "boom" } } });
+    await expect(supabaseStore(db).listAttempts()).rejects.toThrow("boom");
+  });
+});
+
+describe("migrateLocal", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("moves guest data into the account, remapping text ids and dropping orphans", async () => {
+    localStorage.setItem("minori:texts:v1", JSON.stringify([{ id: "ab12cd34", script: "kanji", title: "Mine", tag: "Pasted", words: [{ text: "私", reading: "わたし", punct: "", meaning: "" }], createdAt: 1000 }]));
+    const att = (textKey: string) => ({ id: textKey, script: "kanji", textKey, title: "x", mode: "word", score: 1, total: 2, pct: 50, at: 2000 });
+    localStorage.setItem("minori:attempts:v1", JSON.stringify([att("kanji:my-day"), att("kanji:text:ab12cd34"), att("kanji:text:gone")]));
+    const { db, log } = fakeDb({});
+
+    expect(await migrateLocal(db)).toEqual({ texts: 1, attempts: 2 });
+
+    const texts = log[0].calls.find((c) => c[0] === "insert")![1] as { id: string }[];
+    expect(texts[0].id).toMatch(/^[0-9a-f-]{36}$/);
+    const rows = log[1].calls.find((c) => c[0] === "insert")![1] as { text_key: string }[];
+    expect(rows.map((r) => r.text_key)).toEqual(["kanji:my-day", `kanji:text:${texts[0].id}`]);
+    expect(localStorage.getItem("minori:texts:v1")).toBeNull();
+    expect(localStorage.getItem("minori:attempts:v1")).toBeNull();
+  });
+});
+
+describe("supabaseStore attempts: review and delete", () => {
+  const detail = [{ k: "あ", r: "a", a: "a", ok: true, w: 0 }];
+
+  it("lists attempts without the bulky answers", async () => {
+    const { db, log } = fakeDb({ "attempts.select": { data: [attemptRow] } });
+    await supabaseStore(db).listAttempts();
+    expect(log[0].calls.find((c) => c[0] === "select")![1]).not.toContain("detail");
+  });
+
+  it("saves the answers with an attempt and loads them on demand", async () => {
+    const saved = fakeDb({ "attempts.insert": { data: { ...attemptRow, detail } } });
+    const a = await supabaseStore(saved.db).recordAttempt({ script: "kanji", textKey: "kanji:my-day", title: "T", mode: "word", score: 1, total: 1, detail });
+    expect(saved.log[0].calls.find((c) => c[0] === "insert")![1]).toMatchObject({ detail });
+    expect(a.detail).toEqual(detail);
+
+    const loaded = fakeDb({ "attempts.select": { data: { detail } } });
+    expect(await supabaseStore(loaded.db).attemptDetail(ID)).toEqual(detail);
+    expect(await supabaseStore(fakeDb({}).db).attemptDetail("ab12cd34")).toBeUndefined();
+  });
+
+  it("deletes one attempt by id", async () => {
+    const { db, log } = fakeDb({});
+    await supabaseStore(db).deleteAttempt(ID);
+    expect(log[0].table).toBe("attempts");
+    expect(log[0].calls).toContainEqual(["eq", "id", ID]);
+  });
+});
