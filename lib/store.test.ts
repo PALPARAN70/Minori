@@ -123,3 +123,15 @@ describe("supabaseStore attempts: review and delete", () => {
     expect(log[0].calls).toContainEqual(["eq", "id", ID]);
   });
 });
+
+describe("supabaseStore.loadDetails", () => {
+  it("asks for recent attempts that saved answers, newest first from the database, returned oldest first", async () => {
+    const detail = [{ k: "あ", r: "a", a: "", ok: false, w: 0 }];
+    const { db, log } = fakeDb({ "attempts.select": { data: [{ ...attemptRow, id: "new", created_at: "2026-02-01T00:00:00Z", detail }, { ...attemptRow, id: "old", detail }] } });
+    const list = await supabaseStore(db).loadDetails(50);
+    expect(list.map((a) => a.id)).toEqual(["old", "new"]);
+    expect(list[0].detail).toEqual(detail);
+    expect(log[0].calls).toContainEqual(["not", "detail", "is", null]);
+    expect(log[0].calls).toContainEqual(["limit", 50]);
+  });
+});

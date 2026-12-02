@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import AccountMenu from "@/components/AccountMenu";
 import AppProvider from "@/components/AppProvider";
 import MigrateBanner from "@/components/MigrateBanner";
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AppProvider>
           <div className="wrap">
             <div className="topbar">
+              <Link className="back" href="/review">Review</Link>
               <ThemeToggle />
               <AccountMenu />
             </div>

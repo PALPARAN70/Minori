@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
-import { ScriptProgress, StoryStatus } from "@/components/Progress";
+import { ScriptProgress } from "@/components/Progress";
 import ScriptTabs from "@/components/ScriptTabs";
+import StoryList from "@/components/StoryList";
 import { getScript, scripts } from "@/content";
 import { countWords, previewOf } from "@/lib/romaji";
 
@@ -28,21 +28,10 @@ export default async function ScriptPage({ params }: Props) {
         <section className="card">
           <ScriptProgress script={info.slug} keys={info.stories.map((s) => `${info.slug}:${s.id}`)} />
         </section>
-        <section className="list">
-          {info.stories.map((s) => (
-            <Link key={s.id} className="dcard" href={`/${info.slug}/${s.id}`}>
-              <div className="row">
-                <h2>{s.title}</h2>
-                <span className="tag">{s.level}</span>
-              </div>
-              <p className="pv" lang="ja">{previewOf(s)}</p>
-              <div className="foot">
-                <span className="meta">{s.sentences.length} sentences, {countWords(s)} words</span>
-                <StoryStatus textKey={`${info.slug}:${s.id}`} />
-              </div>
-            </Link>
-          ))}
-        </section>
+        <StoryList
+          script={info.slug}
+          stories={info.stories.map((s) => ({ id: s.id, title: s.title, level: s.level, preview: previewOf(s), sentences: s.sentences.length, words: countWords(s) }))}
+        />
       </div>
     </>
   );

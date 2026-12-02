@@ -20,6 +20,8 @@ export interface Store {
   recordAttempt(a: NewAttempt): Promise<Attempt>;
   deleteAttempt(id: string): Promise<void>;
   attemptDetail(id: string): Promise<AttemptUnit[] | undefined>;
+  /** The most recent attempts that saved their answers, oldest first. Used by the review page. */
+  loadDetails(limit?: number): Promise<Attempt[]>;
 }
 
 export const localStore: Store = {
@@ -34,6 +36,7 @@ export const localStore: Store = {
   recordAttempt: async (a) => recordLocalAttempt(a),
   deleteAttempt: async (id) => deleteLocalAttempt(id),
   attemptDetail: async (id) => allAttempts().find((a) => a.id === id)?.detail,
+  loadDetails: async (limit = 100) => allAttempts().filter((a) => a.detail).sort((a, b) => a.at - b.at).slice(-limit),
 };
 
 interface TextRow { id: string; script: Script; title: string; tag: string; words: Word[]; source: SavedText["source"] | null; created_at: string }
@@ -94,6 +97,12 @@ export const supabaseStore = (db: SupabaseClient): Store => ({
   },
   async deleteAttempt(id) {
     check(await db.from("attempts").delete().eq("id", id));
+  },
+  async loadDetails(limit = 100) {
+    const rows = check<AttemptRow[]>(
+      await db.from("attempts").select(`${ATTEMPT_COLUMNS},detail`).not("detail", "is", null).order("created_at", { ascending: false }).limit(limit),
+    );
+    return rows.map(toAttempt).reverse();
   },
   async attemptDetail(id) {
     if (!UUID.test(id)) return undefined;

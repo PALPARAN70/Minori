@@ -17,7 +17,7 @@ function Callback() {
     if (failed) { setError(failed); return; }
     // getSession() waits for the client to exchange the ?code= from the email link.
     getSupabase().auth.getSession().then(({ data, error }) => {
-      if (error || !data.session) setError(error?.message ?? "This sign-in link is invalid or has expired. Open it in the same browser you signed in from.");
+      if (error || !data.session) setError(error?.message ?? "This link couldn’t sign you in here. If you opened it on another device or browser, your email may already be confirmed, so try signing in. Otherwise the link may have expired.");
       else router.replace(safePath(params.get("next")));
     });
   }, [params, router]);

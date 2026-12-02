@@ -115,5 +115,17 @@ export const hiraganaStories: Story[] = [
       "いぬ:dog は はしって、:run_(and) とても:very うれしそう:happy-looking でした。:was",
       "かえりに、:on_the_way_home みず:water を のみました。:drank",
     ],
-  }
+  },
+  {
+    id: "my-cat",
+    title: "My Cat",
+    level: "Beginner",
+    translation: "My cat is white. Her name is Yuki. Yuki loves fish. She sleeps in the daytime every day.",
+    sentences: [
+      "わたし:I の ねこ:cat は しろい:white です。:is",
+      "なまえ:name は ゆき:Yuki_(snow) です。:is",
+      "ゆき:Yuki は さかな:fish が だいすき:love です。:is",
+      "まいにち:every_day ひる:daytime に ねて:sleep います。:is",
+    ],
+  },
 ];

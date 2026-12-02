@@ -109,4 +109,16 @@ export const katakanaStories: Story[] = [
       "あした:tomorrow ポスト:mailbox に とどく:arrive そうです。:I_hear",
     ],
   },
+  {
+    id: "weekend-camping",
+    title: "Weekend Camping",
+    level: "Intermediate",
+    translation: "On the weekend I went camping with friends. We set up a tent and had a barbecue. At night I played guitar. The stars were very beautiful, and I want to go again.",
+    sentences: [
+      "しゅうまつ:weekend ともだち:friends と キャンプ:camping に いきました。:went",
+      "テント:tent を たてて、:set_up_(and) バーベキュー:barbecue を しました。:did",
+      "よる:night は ギター:guitar を ひきました。:played",
+      "ほし:stars が とても:very きれい:beautiful で、:and また:again いきたい:want_to_go です。:is",
+    ],
+  },
 ];

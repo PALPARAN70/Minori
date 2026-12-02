@@ -53,3 +53,17 @@ create policy "attempts: own rows" on public.attempts
 
 -- Signed-out visitors get nothing from these tables.
 revoke all on public.saved_texts, public.attempts from anon;
+
+-- Lets a signed-in user delete their own account. Their saved texts and attempts go with it (on delete cascade above).
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from auth.users where id = (select auth.uid());
+end;
+$$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

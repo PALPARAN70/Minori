@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { analyze } from "@/lib/analyze";
+import { rateLimit } from "@/lib/ratelimit";
 import type { Script } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -7,6 +8,14 @@ export const runtime = "nodejs";
 const SCRIPTS = ["hiragana", "katakana", "kanji"];
 
 export async function POST(req: Request) {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+  const limit = rateLimit(ip);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: `Too many requests. Try again in ${limit.retryAfter} seconds.` },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfter) } },
+    );
+  }
   let body: { text?: unknown; script?: unknown };
   try {
     body = await req.json();

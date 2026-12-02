@@ -7,16 +7,15 @@ import { useAuth } from "./AppProvider";
 export default function AccountMenu() {
   const { user, ready, enabled } = useAuth();
   if (!enabled || !ready) return null;
-  return (
+  return user ? (
     <>
-      {user ? (
-        <>
-          <span className="note">{user.email}</span>
-          <button onClick={() => getSupabase().auth.signOut()}>Sign out</button>
-        </>
-      ) : (
-        <Link className="back" href="/login">Sign in</Link>
-      )}
+      <Link className="back" href="/account">{user.email}</Link>
+      <button onClick={() => getSupabase().auth.signOut()}>Sign out</button>
+    </>
+  ) : (
+    <>
+      <Link className="back" href="/login">Sign in</Link>
+      <Link className="back" href="/register">Register</Link>
     </>
   );
 }

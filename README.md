@@ -68,6 +68,20 @@ Only the publishable key is used in the browser. Never put a secret or `service_
 
 Still to do for accounts: rate limiting on `/api/analyze`, a way to delete an account, and optional Google sign-in.
 
+## Email confirmation
+
+With "Confirm email" switched on in Supabase (Authentication > Sign In / Providers > Email), a new account must open the link we email before it can sign in. `/register` then shows a "Check your email" step with a Resend button (60 second pause between sends). Signing in with an unconfirmed email shows the same step. Use your own SMTP sender in production (Authentication > Emails > SMTP Settings); the built-in sender is heavily rate limited. Make sure your live address plus `/auth/callback` is in Authentication > URL Configuration > Redirect URLs.
+
+Login and registration are separate pages (`/login`, `/register`). `/account` lets a signed-in user sign out or delete their account; deleting calls the `delete_my_account()` function in `supabase/schema.sql`, so run that file again after updating.
+
+## Review and audio
+
+`/review` charts your recent scores and lists the words you miss most, built from the answers saved with each attempt. The Listen button on a practice page reads the paragraph with the browser's built-in Japanese voice, so it needs a Japanese voice installed on the device.
+
+## Rate limiting
+
+`/api/analyze` allows 20 requests a minute per IP, counted in each server instance's memory. On Vercel each instance counts separately, so treat it as a courtesy limit and add a Vercel Firewall rate-limit rule for a hard one.
+
 ## Colors
 
 The palette is Asagi teal. All colors are CSS variables at the top of `app/globals.css` (`--pri`, `--prit`, `--tint`, `--bg`, `--fill`, `--bd`, `--card`), with separate dark-mode values. Change those to re-theme the app. A Light / Dark / System switch sits in the top bar and the choice is remembered in the browser.

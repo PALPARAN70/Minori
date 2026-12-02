@@ -8,6 +8,7 @@ import { isCorrect, unitsOf, type Mode, type Unit } from "@/lib/romaji";
 import type { Script, Word } from "@/lib/types";
 import type { AttemptUnit } from "@/lib/progress";
 import AttemptHistory from "./AttemptHistory";
+import ListenButton from "./ListenButton";
 import { useAuth } from "./AppProvider";
 
 export interface PracticeProps {
@@ -144,6 +145,7 @@ function Sheet({ script, storyKey, title, tag, translation, words, next, credit,
         <div className="head">
           <h2>{title}</h2>
           {tag && <span className="tag">{tag}</span>}
+          <ListenButton text={words.map((w) => w.text + w.punct).join("")} />
         </div>
 
         <div className={`para${done ? " done" : ""}${showEn ? " glossed" : ""}`}>

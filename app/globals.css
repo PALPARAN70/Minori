@@ -116,3 +116,11 @@ article.dcard:hover,article.dcard:focus-within{border-color:var(--pri)}
 .mact{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .danger{background:#B91C1C;border-color:#B91C1C;color:#fff}
 .danger:hover{background:#B91C1C;filter:brightness(1.1)}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border-radius:9999px}
+.chip[aria-pressed=true]{background:var(--tint);border-color:var(--pri);color:var(--prit);font-weight:600}
+.chart{display:flex;align-items:flex-end;gap:3px;height:120px;padding-top:8px}
+.chart i{flex:1;min-width:4px;height:var(--h);border-radius:3px 3px 0 0;background:var(--pri)}
+.head .listen{margin-left:auto}
+.head .err{flex-basis:100%}
+.note a,.card a{color:var(--prit)}

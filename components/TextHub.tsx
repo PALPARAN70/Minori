@@ -32,6 +32,7 @@ export default function TextHub({ script }: { script: Script }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const [origin, setOrigin] = useState<{ tag: string; title: string; href?: string }>({ tag: "Pasted", title: "" });
+  const [title, setTitle] = useState("");
   const [wiki, setWiki] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,7 +53,9 @@ export default function TextHub({ script }: { script: Script }) {
     let t = new TextDecoder("utf-8").decode(buf);
     if (t.includes("\uFFFD")) t = new TextDecoder("shift_jis").decode(buf); // Aozora Bunko files
     setText(clip(t.replace(/《[^》]*》|［＃[^］]*］|｜/g, "")));
-    setOrigin({ tag: "Uploaded", title: f.name.replace(/\.[^.]+$/, "") });
+    const name = f.name.replace(/\.[^.]+$/, "");
+    setOrigin({ tag: "Uploaded", title: name });
+    setTitle(name);
     setError("");
   };
 
@@ -68,6 +71,7 @@ export default function TextHub({ script }: { script: Script }) {
       const page = Object.values((await r.json()).query.pages)[0] as { title: string; extract?: string };
       if (!page.extract) throw new Error("missing");
       setText(clip(page.extract));
+      setTitle(page.title);
       setOrigin({ tag: "Wikipedia", title: page.title, href: `https://ja.wikipedia.org/wiki/${encodeURIComponent(page.title)}` });
     } catch {
       setError("Could not import that article. Check the title and try again.");
@@ -87,7 +91,7 @@ export default function TextHub({ script }: { script: Script }) {
       });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error);
-      const entry = await store.saveText({ script, title: origin.title || text.slice(0, 14), tag: origin.tag,
+      const entry = await store.saveText({ script, title: title.trim() || text.trim().slice(0, 14), tag: origin.tag,
         words: data.words,
         source: origin.href ? { label: `Wikipedia: ${origin.title}`, href: origin.href, license: "CC BY-SA 4.0" } : undefined,
       });
@@ -102,6 +106,10 @@ export default function TextHub({ script }: { script: Script }) {
     <>
       <section className="card stack">
         <h2>Add a text</h2>
+        <label className="stack">
+          <span className="plabel">Title</span>
+          <input className="field" value={title} maxLength={100} placeholder="Give this text a title (optional)" onChange={(e) => setTitle(e.target.value)} />
+        </label>
         <textarea
           className="ta"
           lang="ja"
