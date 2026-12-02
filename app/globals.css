@@ -124,3 +124,12 @@ article.dcard:hover,article.dcard:focus-within{border-color:var(--pri)}
 .head .listen{margin-left:auto}
 .head .err{flex-basis:100%}
 .note a,.card a{color:var(--prit)}
+.kana-trigger{position:relative;z-index:1;margin-top:auto;color:var(--prit)}
+.dash .dcard h2 a:focus-visible::after{outline:2px solid var(--pri);outline-offset:2px}
+.kana-section{display:grid;gap:8px}
+.kana-section h3{margin:0;font-size:17px}
+.kana-grid{display:grid;gap:2px;list-style:none;margin:0;padding:0}
+.kana-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+.kana-cell{display:grid;align-content:center;justify-items:center;gap:2px;padding:6px 2px;background:var(--fill);border-radius:6px}
+.kana-forms{display:flex;flex-wrap:wrap;justify-content:center;gap:0 .25em;font:500 clamp(16px,3vw,24px)/1.3 "Noto Sans JP",sans-serif}
+.kana-reading{color:var(--mut);font-size:13px;text-align:center}
