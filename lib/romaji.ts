@@ -16,7 +16,7 @@ const TABLE: Record<string, string> = Object.fromEntries(
   ("あa いi うu えe おo かka きki くku けke こko さsa しshi すsu せse そso たta ちchi つtsu てte とto " +
     "なna にni ぬnu ねne のno はha ひhi ふfu へhe ほho まma みmi むmu めme もmo やya ゆyu よyo " +
     "らra りri るru れre ろro わwa をo んn がga ぎgi ぐgu げge ごgo ざza じji ずzu ぜze ぞzo " +
-    "だda でde どdo ばba びbi ぶbu べbe ぼbo ぱpa ぴpi ぷpu ぺpe ぽpo ゔvu")
+    "だda ぢji づzu でde どdo ばba びbi ぶbu べbe ぼbo ぱpa ぴpi ぷpu ぺpe ぽpo ゔvu")
     .split(" ")
     .map((e) => [e[0], e.slice(1)]),
 );
@@ -99,6 +99,13 @@ export function unitsOf(w: Word, mode: Mode): Unit[] {
 
 export const isCorrect = (u: Unit, input: string) =>
   [u.romaji, ...u.alt].some((r) => normalize(r) === normalize(input));
+
+/** Saved answers keep the expected reading, including the pronunciation of particles. */
+export function unitForReview(kana: string, romaji: string): Unit {
+  const hira = toHiragana(kana);
+  const alt = PARTICLE_ROMAJI[hira] === romaji ? PARTICLE_ALT[hira] : [];
+  return { kana, romaji, alt };
+}
 
 export const previewOf = (s: Story) =>
   parseStory({ ...s, sentences: [s.sentences[0]] }).map((w) => w.text + w.punct).join("");

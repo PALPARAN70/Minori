@@ -85,7 +85,19 @@ export const supabaseStore = (db: SupabaseClient): Store => ({
     check(await db.from("saved_texts").delete().eq("id", t.id));
   },
   async listAttempts() {
-    return check<AttemptRow[]>(await db.from("attempts").select(ATTEMPT_COLUMNS).order("created_at", { ascending: true })).map(toAttempt);
+    const attempts: Attempt[] = [];
+    let afterId: string | undefined;
+    // Page through all summaries even when the server caps the number of rows in a response.
+    while (true) {
+      let query = db.from("attempts").select(ATTEMPT_COLUMNS, { count: "exact" }).order("id").limit(1000);
+      if (afterId) query = query.gt("id", afterId);
+      const result = await query;
+      const page = check<AttemptRow[]>(result);
+      attempts.push(...page.map(toAttempt));
+      if (!page.length || (result.count == null ? page.length < 1000 : page.length >= result.count)) break;
+      afterId = page[page.length - 1].id;
+    }
+    return attempts.sort((a, b) => a.at - b.at);
   },
   async recordAttempt(a) {
     const row = check<AttemptRow>(

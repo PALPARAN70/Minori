@@ -40,7 +40,7 @@ Next.js (App Router) + React + TypeScript (strict), Supabase (Auth + Postgres vi
 `content/content.test.ts` enforces most of this. Run `npm test` after adding stories.
 - 4 to 6 sentences, simple natural Japanese, an English `translation`, unique kebab-case `id`, `level` of Beginner, Elementary or Intermediate. Original text only.
 - Hiragana stories use hiragana only. Katakana stories use at least 3 katakana words. Kanji words need `漢字/かんじ`.
-- Every token needs a meaning (particles get one by default). Avoid づ and ぢ (not supported by the romaji table).
+- Every token needs a meaning (particles get one by default). Avoid づ and ぢ in new stories. The romaji table reads them as zu and ji.
 - Readings should be the standard ones; a native speaker has not reviewed the existing stories yet.
 
 ## Open decisions (do not start without asking)

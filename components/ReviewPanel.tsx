@@ -6,6 +6,7 @@ import type { Attempt } from "@/lib/progress";
 import { mostMissed, trend } from "@/lib/review";
 import type { Script } from "@/lib/types";
 import { useAuth } from "./AppProvider";
+import MistakeDrill from "./MistakeDrill";
 
 type Filter = "all" | Script;
 const FILTERS: { value: Filter; label: string }[] = [
@@ -61,7 +62,10 @@ export default function ReviewPanel() {
       </section>
 
       <section className="card stack">
-        <h2>Most missed</h2>
+        <div className="row">
+          <h2>Most missed</h2>
+          {missed.length > 0 && <MistakeDrill key={filter} missed={missed} />}
+        </div>
         {details === null ? (
           <p className="note">Loading…</p>
         ) : missed.length === 0 ? (

@@ -1,7 +1,7 @@
 import type { Attempt } from "./progress";
 import type { Script } from "./types";
 
-export interface Missed { k: string; r: string; script: Script; wrong: number; total: number; pct: number }
+export interface Missed { k: string; r: string; title: string; script: Script; wrong: number; total: number; pct: number }
 
 /** Words (or characters, in By Character mode) you got wrong most often, from the answers saved with each attempt. */
 export function mostMissed(attempts: Attempt[], script?: Script, limit = 30): Missed[] {
@@ -10,7 +10,7 @@ export function mostMissed(attempts: Attempt[], script?: Script, limit = 30): Mi
     if (!a.detail || (script && a.script !== script)) continue;
     for (const u of a.detail) {
       const key = `${a.script}|${u.k}|${u.r}`;
-      const m = map.get(key) ?? { k: u.k, r: u.r, script: a.script, wrong: 0, total: 0, pct: 0 };
+      const m = map.get(key) ?? { k: u.k, r: u.r, title: a.title, script: a.script, wrong: 0, total: 0, pct: 0 };
       m.total++;
       if (!u.ok) m.wrong++;
       map.set(key, m);

@@ -33,10 +33,11 @@ export default function ThemeToggle() {
   };
 
   return (
-    <div className="seg" role="group" aria-label="Color theme">
-      {OPTIONS.map((o) => (
-        <button key={o.value} aria-pressed={theme === o.value} onClick={() => pick(o.value)}>{o.label}</button>
-      ))}
-    </div>
+    <label className="theme-control" title="Color theme">
+      <span aria-hidden="true">◐</span>
+      <select aria-label="Color theme" value={theme} onChange={e => pick(e.target.value as Theme)}>
+        {OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </label>
   );
 }

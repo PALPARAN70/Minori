@@ -6,7 +6,8 @@ import { supabaseStore } from "./store";
 type Call = [string, ...unknown[]];
 
 /** Records every query-builder call and answers with canned results keyed "table.operation". */
-function fakeDb(results: Record<string, { data?: unknown; error?: { message: string } | null }>) {
+type QueryResult = { data?: unknown; count?: number; error?: { message: string } | null };
+function fakeDb(results: Record<string, QueryResult | ((calls: Call[]) => QueryResult)>) {
   const log: { table: string; calls: Call[] }[] = [];
   const db = {
     from(table: string) {
@@ -17,7 +18,8 @@ function fakeDb(results: Record<string, { data?: unknown; error?: { message: str
           if (prop === "then") {
             return (resolve: (v: unknown) => void) => {
               const op = entry.calls.find((c) => ["insert", "delete", "select"].includes(c[0]))![0];
-              resolve({ data: null, error: null, ...results[`${table}.${op}`] });
+              const result = results[`${table}.${op}`];
+              resolve({ data: null, error: null, ...(typeof result === "function" ? result(entry.calls) : result) });
             };
           }
           return (...args: unknown[]) => { entry.calls.push([prop, ...args]); return builder; };
@@ -103,6 +105,16 @@ describe("supabaseStore attempts: review and delete", () => {
     const { db, log } = fakeDb({ "attempts.select": { data: [attemptRow] } });
     await supabaseStore(db).listAttempts();
     expect(log[0].calls.find((c) => c[0] === "select")![1]).not.toContain("detail");
+  });
+
+  it("includes completions past the server row cap, ordered by time", async () => {
+    const { db, log } = fakeDb({ "attempts.select": calls =>
+      calls.some(([op]) => op === "gt")
+        ? { data: [{ ...attemptRow, id: "b", created_at: "2025-01-01T00:00:00Z" }], count: 1 }
+        : { data: [{ ...attemptRow, id: "a" }], count: 2 },
+    });
+    expect((await supabaseStore(db).listAttempts()).map(a => a.id)).toEqual(["b", "a"]);
+    expect(log[1].calls).toContainEqual(["gt", "id", "a"]);
   });
 
   it("saves the answers with an attempt and loads them on demand", async () => {

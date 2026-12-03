@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
+import KanaChart from "@/components/KanaChart";
 import { ScriptProgress } from "@/components/Progress";
 import ScriptTabs from "@/components/ScriptTabs";
 import StoryList from "@/components/StoryList";
@@ -25,9 +26,10 @@ export default async function ScriptPage({ params }: Props) {
         <ScriptTabs script={info.slug} active="stories" />
       </PageHeader>
       <div className="stack">
-        <section className="card">
+        <div className="story-tools">
           <ScriptProgress script={info.slug} keys={info.stories.map((s) => `${info.slug}:${s.id}`)} />
-        </section>
+          <KanaChart initialView={info.slug === "kanji" ? "both" : info.slug} entry="quiz" />
+        </div>
         <StoryList
           script={info.slug}
           stories={info.stories.map((s) => ({ id: s.id, title: s.title, level: s.level, preview: previewOf(s), sentences: s.sentences.length, words: countWords(s) }))}

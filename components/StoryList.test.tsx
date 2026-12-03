@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import AppProvider from "./AppProvider";
 import StoryList, { type StoryCard } from "./StoryList";
+import { localStore } from "@/lib/store";
 
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => <a href={href} {...rest}>{children}</a>,
@@ -16,6 +17,21 @@ const stories: StoryCard[] = [
 ];
 
 describe("StoryList", () => {
+  it("shows a green completion count for saved submissions in either mode", async () => {
+    localStorage.clear();
+    const entry = { script: "hiragana", textKey: "hiragana:a", title: "Story A", score: 0, total: 2 } as const;
+    await localStore.recordAttempt({ ...entry, mode: "word" });
+    await localStore.recordAttempt({ ...entry, mode: "char", score: 1 });
+    await localStore.recordAttempt({ ...entry, mode: "word", textKey: "hiragana:b" });
+    await localStore.recordAttempt({ ...entry, mode: "word", script: "kanji", textKey: "kanji:c" });
+    render(<AppProvider><StoryList script="hiragana" stories={stories} /></AppProvider>);
+    const card = (name: string) => within(screen.getByRole("link", { name: new RegExp(name) }));
+    expect(await card("Story A").findByText("2 completions")).toHaveClass("completed");
+    expect(card("Story A").getByText("Best 50%")).toBeVisible();
+    expect(card("Story B").getByText("1 completion")).toHaveClass("completed");
+    expect(card("Story C").getByText("0 completions")).not.toHaveClass("completed");
+  });
+
   it("filters stories by level and hides levels with no stories", async () => {
     const user = userEvent.setup();
     render(<AppProvider><StoryList script="hiragana" stories={stories} /></AppProvider>);

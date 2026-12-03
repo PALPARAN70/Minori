@@ -33,12 +33,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="wrap">
             <div className="topbar">
               <Link className="back" href="/review">Review</Link>
-              <ThemeToggle />
               <AccountMenu />
             </div>
             <MigrateBanner />
             {children}
           </div>
+          <ThemeToggle />
         </AppProvider>
       </body>
     </html>

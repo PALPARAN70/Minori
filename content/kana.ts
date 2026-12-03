@@ -1,4 +1,6 @@
-import { toRomaji } from "@/lib/romaji";
+import { toKatakana, toRomaji } from "@/lib/romaji";
+
+export type KanaView = "hiragana" | "katakana" | "both";
 
 interface KanaGroup {
   title: string;
@@ -48,9 +50,22 @@ export const kanaGroups: KanaGroup[] = [
 
 // A few reference forms have no standalone spelling in the practice converter.
 const referenceReadings: Record<string, string> = {
-  ぢ: "ji", づ: "zu", ぁ: "a", ぃ: "i", ぅ: "u", ぇ: "e", ぉ: "o",
+  ぁ: "a", ぃ: "i", ぅ: "u", ぇ: "e", ぉ: "o",
   ゃ: "ya", ゅ: "yu", ょ: "yo", っ: "small tsu", ー: "long vowel",
   イェ: "ye", ゐ: "wi", ゑ: "we", ゎ: "small wa", ゕ: "small ka", ゖ: "small ke",
 };
 
 export const chartReading = (kana: string) => referenceReadings[kana] ?? toRomaji(kana);
+
+export function drawKanaRound(group: KanaGroup, view: KanaView) {
+  const pool = group.rows.flatMap(row => row.split(" ")).filter(kana => kana !== "-")
+    .map(kana => ({ k: kana, r: chartReading(kana) }))
+    .filter(item => /^[a-z]+$/.test(item.r)); // Marks such as small tsu need a word to pronounce.
+  const round = [];
+  while (round.length < 5 && pool.length) {
+    const [item] = pool.splice(Math.floor(Math.random() * pool.length), 1);
+    const katakana = view === "katakana" || (view === "both" && Math.random() < 0.5);
+    round.push({ k: katakana ? toKatakana(item.k) : item.k, r: item.r });
+  }
+  return round;
+}

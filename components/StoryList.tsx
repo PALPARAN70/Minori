@@ -13,11 +13,11 @@ export default function StoryList({ script, stories }: { script: string; stories
   const shown = stories.filter((s) => level === "all" || s.level === level);
   return (
     <>
-      <div className="filters" role="group" aria-label="Filter by level">
-        <button className="chip" aria-pressed={level === "all"} onClick={() => setLevel("all")}>All ({stories.length})</button>
+      <div className="level-filters" role="group" aria-label="Filter by level">
+        <button aria-pressed={level === "all"} onClick={() => setLevel("all")}>All ({stories.length})</button>
         {LEVELS.map((l) => {
           const n = stories.filter((s) => s.level === l).length;
-          return n ? <button key={l} className="chip" aria-pressed={level === l} onClick={() => setLevel(l)}>{l} ({n})</button> : null;
+          return n ? <button key={l} aria-pressed={level === l} onClick={() => setLevel(l)}>{l} ({n})</button> : null;
         })}
       </div>
       <section className="list">

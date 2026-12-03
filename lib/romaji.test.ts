@@ -10,6 +10,7 @@ describe("toRomaji", () => {
     ["おちゃ", "ocha"], ["こんにちは", "konnichiha"], ["コーヒー", "koohii"], ["ウェイター", "weitaa"],
     ["ミュージアム", "myuujiamu"], ["カフェ", "kafe"], ["ベッド", "beddo"], ["サッカー", "sakkaa"],
     ["チェック", "chekku"], ["ティー", "tii"], ["スタッフ", "sutaffu"],
+    ["はなぢ", "hanaji"], ["つづく", "tsuzuku"], ["ヂ", "ji"], ["ヅ", "zu"],
   ])("%s -> %s", (kana, romaji) => expect(toRomaji(kana)).toBe(romaji));
 });
 
