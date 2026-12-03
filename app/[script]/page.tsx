@@ -25,7 +25,7 @@ export default async function ScriptPage({ params }: Props) {
       <div className="stack">
         <div className="story-tools">
           <ScriptProgress script={info.slug} keys={info.stories.map((s) => `${info.slug}:${s.id}`)} />
-          <KanaChart initialView={info.slug === "kanji" ? "both" : info.slug} entry="quiz" />
+          <KanaChart initialView={info.slug} entry="quiz" />
         </div>
         <StoryList
           script={info.slug}

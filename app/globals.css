@@ -97,10 +97,7 @@ article.dcard:hover,article.dcard:focus-within{border-color:var(--pri)}
 .level-filters button:hover{background:var(--fill)}
 .level-filters button[aria-pressed=true]{box-shadow:inset 0 -2px var(--prit);color:var(--prit);font-weight:600}
 .theme-control{position:fixed;z-index:6;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;border:1px solid var(--bd);border-radius:999px;background:var(--card);box-shadow:var(--sh)}
-.theme-control{gap:8px;padding:0 12px;font-size:13px}
-.theme-track{display:flex;align-items:center;width:32px;height:18px;padding:2px;border:1px solid var(--mut);border-radius:999px;color:var(--mut)}
-.theme-track::before{content:"";width:12px;height:12px;border-radius:50%;background:currentColor}
-.theme-control[aria-checked=true] .theme-track{justify-content:flex-end;background:var(--pri);border-color:var(--prit);color:var(--ink)}
+.theme-control{width:48px;height:48px;justify-content:center;padding:0;color:var(--prit)}
 .plabel{font-size:14px;font-weight:600}
 .stats{font-size:13px;line-height:1.4;color:var(--mut)}
 .bar{display:block;width:100%;height:8px;border-radius:9999px;background:var(--fill);overflow:hidden}
@@ -175,3 +172,9 @@ article.dcard:hover,article.dcard:focus-within{border-color:var(--pri)}
 .kana-cell{display:grid;align-content:center;justify-items:center;gap:2px;padding:6px 2px;background:var(--fill);border-radius:6px}
 .kana-forms{display:flex;flex-wrap:wrap;justify-content:center;gap:0 .25em;font:500 clamp(16px,3vw,24px)/1.3 "Noto Sans JP",sans-serif}
 .kana-reading{color:var(--mut);font-size:13px;text-align:center}
+.kanji-entries{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:8px;list-style:none;margin:0;padding:0}
+.kanji-entries li{display:flex;align-items:flex-start;gap:12px;background:var(--fill);border-radius:10px;padding:12px;font-size:14px;overflow-wrap:anywhere}
+.kanji-entries strong{color:var(--prit);font-size:32px;line-height:1.2}
+.kanji-entries a{display:inline-flex;align-items:center;min-height:44px;color:var(--prit)}
+.continue-story{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;padding:16px 20px;border-radius:14px;background:var(--tint)}
+.continue-story a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;background:var(--pri);color:white;border-radius:10px;font-weight:600;text-decoration:none}
