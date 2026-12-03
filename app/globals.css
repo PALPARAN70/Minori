@@ -177,4 +177,5 @@ article.dcard:hover,article.dcard:focus-within{border-color:var(--pri)}
 .kanji-entries strong{color:var(--prit);font-size:32px;line-height:1.2}
 .kanji-entries a{display:inline-flex;align-items:center;min-height:44px;color:var(--prit)}
 .continue-story{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;padding:16px 20px;border-radius:14px;background:var(--tint)}
+.continue-story:empty{display:none}
 .continue-story a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;background:var(--pri);color:white;border-radius:10px;font-weight:600;text-decoration:none}

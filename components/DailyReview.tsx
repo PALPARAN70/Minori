@@ -13,7 +13,9 @@ const formatDay = (day: string) => new Date(day + "T12:00:00").toLocaleDateStrin
   month: "short", day: "numeric",
 });
 
-export default function DailyReview({ store, script, attempts }: { store: Store; script?: Script; attempts: Attempt[] | null }) {
+export default function DailyReview({ store, script, attempts, compact = false }: {
+  store: Store; script?: Script; attempts: Attempt[] | null; compact?: boolean;
+}) {
   const [history, setHistory] = useState<History | null>(null);
   const [error, setError] = useState(false);
   const [reload, setReload] = useState(0);
@@ -53,6 +55,23 @@ export default function DailyReview({ store, script, attempts }: { store: Store;
     setHistory(h => h && ({ ...h, rounds: [...h.rounds, event] }));
   }
 
+  const dialog = (
+    <Modal title="Daily review" open={!!round} onClose={() => setRound(null)}>
+      {round && <ReadingRound key={round.id} items={round.items} onGrade={save} onClose={() => setRound(null)}
+        onNext={due.length ? start : undefined} />}
+    </Modal>
+  );
+
+  if (compact) {
+    if ((!due.length || error) && !round) return null;
+    return <>
+      {due.length > 0 && <button aria-haspopup="dialog" onClick={start}>
+        Review {due.length} {due.length === 1 ? "reading" : "readings"}
+      </button>}
+      {dialog}
+    </>;
+  }
+
   return (
     <section className="card stack" aria-label="Daily review">
       <h2>Daily review</h2>
@@ -62,10 +81,7 @@ export default function DailyReview({ store, script, attempts }: { store: Store;
           <button className="pri" aria-haspopup="dialog" onClick={start}>Start daily review</button></div>
         : <p className="note">{filtered.length ? `All caught up. Next review on ${formatDay(filtered[0].due)}.`
           : "Nothing due. Readings you miss in practice appear here the next day."}</p>}
-      <Modal title="Daily review" open={!!round} onClose={() => setRound(null)}>
-        {round && <ReadingRound key={round.id} items={round.items} onGrade={save} onClose={() => setRound(null)}
-          onNext={due.length ? start : undefined} />}
-      </Modal>
+      {dialog}
     </section>
   );
 }

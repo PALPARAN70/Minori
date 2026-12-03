@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { Level, Script } from "@/lib/types";
 import type { Attempt } from "@/lib/progress";
 import { useAuth } from "./AppProvider";
+import DailyReview from "./DailyReview";
 
 interface Choice { id: string; title: string; level: Level; script: Script }
 const key = (story: Choice) => `${story.script}:${story.id}`;
@@ -20,16 +21,24 @@ export function nextStory(stories: Choice[], attempts: Attempt[]): Choice | unde
 }
 
 export default function ContinueLearning({ stories }: { stories: Choice[] }) {
-  const { attempts } = useAuth();
+  const { attempts, ready, store, user } = useAuth();
   const story = nextStory(stories, attempts ?? []);
-  if (!story) return null;
+  const review = ready && attempts?.some(a => a.score < a.total)
+    ? <DailyReview key={user?.id ?? "guest"} store={store} attempts={attempts} compact />
+    : null;
+  if (!story && !review) return null;
   return (
     <section className="continue-story" aria-label="Continue learning">
-      <div>
-        <h2>{story.title}</h2>
-        <span className="meta">{story.script[0].toUpperCase() + story.script.slice(1)} · {story.level}</span>
-      </div>
-      <Link href={`/${story.script}/${story.id}`}>Continue learning</Link>
+      {story ? <>
+        <div>
+          <h2>{story.title}</h2>
+          <span className="meta">{story.script[0].toUpperCase() + story.script.slice(1)} · {story.level}</span>
+        </div>
+        <div className="btns">
+          <Link href={`/${story.script}/${story.id}`}>Continue learning</Link>
+          {review}
+        </div>
+      </> : review}
     </section>
   );
 }
