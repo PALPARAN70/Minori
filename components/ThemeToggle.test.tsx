@@ -14,8 +14,10 @@ describe("ThemeToggle", () => {
     render(<ThemeToggle />);
     const control = screen.getByRole("switch", { name: "Dark mode" });
     expect(control).not.toBeChecked();
+    expect(control).toHaveAttribute("title", "Switch to dark mode");
     await user.click(control);
     expect(control).toBeChecked();
+    expect(control).toHaveAttribute("title", "Switch to light mode");
     expect(document.documentElement).toHaveAttribute("data-theme", "dark");
     expect(localStorage.getItem("minori:theme")).toBe("dark");
     await user.click(control);
