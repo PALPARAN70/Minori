@@ -4,18 +4,19 @@ import { describe, expect, it } from "vitest";
 import Dashboard from "@/app/page";
 import ScriptPage from "@/app/[script]/page";
 import { toRomaji } from "@/lib/romaji";
+import { kanjiGroups } from "@/content/common-kanji";
 
 describe("quiz before reading", () => {
   it.each([
     ["hiragana", /^[ぁ-ん]+$/],
     ["katakana", /^[ァ-ン]+$/],
-    ["kanji", /^[ぁ-んァ-ン]+$/],
+    ["kanji", /[一-龯]/],
   ] as const)("opens a round directly from the %s story list", async (script, alphabet) => {
     const user = userEvent.setup();
     render(await ScriptPage({ params: Promise.resolve({ script }) }));
     const trigger = screen.getByRole("button", { name: /^Quiz me/ });
     await user.click(trigger);
-    const dialog = within(screen.getByRole("dialog", { name: /Kana quiz/ }));
+    const dialog = within(screen.getByRole("dialog", { name: /Ka(?:na|nji) quiz/ }));
     const inputs = dialog.getAllByRole("textbox");
     expect(inputs).toHaveLength(5);
     for (const input of inputs) expect(input.getAttribute("aria-label")?.replace("Romaji for ", "")).toMatch(alphabet);
@@ -50,7 +51,6 @@ describe("dashboard kana charts", () => {
   it.each([
     ["Hiragana", "Hiragana"],
     ["Katakana", "Katakana"],
-    ["Kanji", "Hiragana & Katakana"],
   ])("opens the default chart from the %s card", async (script, view) => {
     const user = userEvent.setup();
     render(<Dashboard />);
@@ -80,4 +80,29 @@ describe("dashboard kana charts", () => {
     await user.click(chart.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+});
+
+it("opens the common kanji reference, switches to combined kana, and quizzes real story words", async () => {
+  const user = userEvent.setup();
+  render(<Dashboard />);
+  await user.click(screen.getByRole("button", { name: "Kanji chart" }));
+  const chart = within(screen.getByRole("dialog", { name: "Common kanji" }));
+  expect(chart.getByText("学")).toBeVisible();
+  expect(chart.getAllByRole("link", { name: "My Day" })[0]).toHaveAttribute("href", "/kanji/my-day");
+  await user.click(chart.getByRole("button", { name: "Hiragana & Katakana" }));
+  expect(chart.getByText("あ")).toBeVisible();
+  expect(chart.getByText("ア")).toBeVisible();
+  await user.click(chart.getByRole("button", { name: "Kanji" }));
+  await user.click(chart.getByRole("button", { name: "Quiz me on kanji" }));
+  const words = kanjiGroups.flatMap(group => group.entries.map(entry => entry.word));
+  const inputs = chart.getAllByRole("textbox");
+  expect(new Set(inputs.map(input => input.getAttribute("aria-label"))).size).toBe(5);
+  for (const input of inputs) {
+    const word = words.find(w => input.getAttribute("aria-label") === `Romaji for ${w.text}`)!;
+    await user.type(input, toRomaji(word.reading));
+  }
+  await user.click(chart.getByRole("button", { name: "Check answers" }));
+  expect(chart.getByRole("status")).toHaveTextContent("5 of 5 correct");
+  await user.click(chart.getByRole("button", { name: "Back to chart" }));
+  expect(chart.getByRole("heading", { name: "Common kanji" })).toBeVisible();
 });
