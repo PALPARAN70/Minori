@@ -26,6 +26,8 @@ describe("Practice my mistakes", () => {
     renderReview();
     await user.click(screen.getByRole("button", { name: "Hiragana" }));
     const start = await screen.findByRole("button", { name: "Practice my mistakes" });
+    expect(start.compareDocumentPosition(screen.getByRole("heading", { name: "Scores over time" })) &
+      Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await user.click(start);
     const drill = within(screen.getByRole("dialog"));
     const firstRound = drill.getAllByRole("textbox");

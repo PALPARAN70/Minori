@@ -35,10 +35,13 @@ export default function ReviewPanel() {
 
   return (
     <div className="stack">
-      <div className="filters" role="group" aria-label="Script">
-        {FILTERS.map((f) => (
-          <button key={f.value} className="chip" aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}>{f.label}</button>
-        ))}
+      <div className="row">
+        <div className="filters" role="group" aria-label="Script">
+          {FILTERS.map((f) => (
+            <button key={f.value} className="chip" aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}>{f.label}</button>
+          ))}
+        </div>
+        {missed.length > 0 && <MistakeDrill key={filter} missed={missed} />}
       </div>
 
       <section className="card stack">
@@ -46,7 +49,7 @@ export default function ReviewPanel() {
         {!attempts ? (
           <p className="note">Loading…</p>
         ) : recent.length === 0 ? (
-          <p className="note">No attempts yet. <Link href="/">Practice a story</Link> and your scores will appear here.</p>
+          <p className="note">No attempts yet. <Link href={`/${script ?? "hiragana"}`}>Choose a story</Link> to start practicing.</p>
         ) : (
           <>
             <p className="stats">
@@ -62,10 +65,7 @@ export default function ReviewPanel() {
       </section>
 
       <section className="card stack">
-        <div className="row">
-          <h2>Most missed</h2>
-          {missed.length > 0 && <MistakeDrill key={filter} missed={missed} />}
-        </div>
+        <h2>Most missed</h2>
         {details === null ? (
           <p className="note">Loading…</p>
         ) : missed.length === 0 ? (

@@ -30,6 +30,12 @@ describe("StoryList", () => {
     expect(card("Story A").getByText("Best 50%")).toBeVisible();
     expect(card("Story B").getByText("1 completion")).toHaveClass("completed");
     expect(card("Story C").getByText("0 completions")).not.toHaveClass("completed");
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("checkbox", { name: "Not started" }));
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/hiragana/c");
+    await user.click(screen.getByRole("button", { name: "Beginner (2)" }));
+    expect(screen.getByRole("status")).toHaveTextContent("every story");
   });
 
   it("filters stories by level and hides levels with no stories", async () => {

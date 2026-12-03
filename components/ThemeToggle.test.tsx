@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import ThemeToggle from "./ThemeToggle";
 
 beforeEach(() => {
@@ -9,24 +9,36 @@ beforeEach(() => {
 });
 
 describe("ThemeToggle", () => {
-  it("applies and remembers Light and Dark, and System clears the choice", async () => {
+  it("switches to the opposite theme in one click and remembers it", async () => {
     const user = userEvent.setup();
     render(<ThemeToggle />);
-    const control = screen.getByRole("combobox", { name: "Color theme" });
-    expect(control).toHaveValue("system");
-    await user.selectOptions(control, "dark");
+    const control = screen.getByRole("switch", { name: "Dark mode" });
+    expect(control).not.toBeChecked();
+    await user.click(control);
+    expect(control).toBeChecked();
     expect(document.documentElement).toHaveAttribute("data-theme", "dark");
     expect(localStorage.getItem("minori:theme")).toBe("dark");
-    await user.selectOptions(control, "light");
+    await user.click(control);
     expect(document.documentElement).toHaveAttribute("data-theme", "light");
-    await user.selectOptions(control, "system");
-    expect(document.documentElement).not.toHaveAttribute("data-theme");
-    expect(localStorage.getItem("minori:theme")).toBeNull();
+    expect(localStorage.getItem("minori:theme")).toBe("light");
   });
 
   it("starts from the saved choice", () => {
     localStorage.setItem("minori:theme", "dark");
     render(<ThemeToggle />);
-    expect(screen.getByRole("combobox", { name: "Color theme" })).toHaveValue("dark");
+    expect(screen.getByRole("switch", { name: "Dark mode" })).toBeChecked();
+  });
+
+  it("uses the device theme until a choice is made", async () => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const mock = vi.spyOn(window, "matchMedia").mockReturnValue({ ...media, matches: true });
+    try {
+      const user = userEvent.setup();
+      render(<ThemeToggle />);
+      const toggle = screen.getByRole("switch", { name: "Dark mode" });
+      expect(toggle).toBeChecked();
+      await user.click(toggle);
+      expect(document.documentElement).toHaveAttribute("data-theme", "light");
+    } finally { mock.mockRestore(); }
   });
 });

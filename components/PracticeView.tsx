@@ -9,6 +9,7 @@ import type { Script, Word } from "@/lib/types";
 import type { AttemptUnit } from "@/lib/progress";
 import AttemptHistory from "./AttemptHistory";
 import ListenButton from "./ListenButton";
+import MistakeDrill from "./MistakeDrill";
 import { useAuth } from "./AppProvider";
 
 export interface PracticeProps {
@@ -29,6 +30,11 @@ const scrollBehavior = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 
 export default function PracticeView(p: PracticeProps) {
+  return <PracticeSession key={p.storyKey} {...p} />;
+}
+
+function PracticeSession(p: PracticeProps) {
+  const drafts = useRef<Partial<Record<Mode, string[]>>>({});
   const [mode, setMode] = useState<Mode>("word");
   const [attempt, setAttempt] = useState(0);
   const { attempts } = useAuth();
@@ -52,6 +58,7 @@ export default function PracticeView(p: PracticeProps) {
         key={`${p.storyKey}-${mode}-${attempt}`}
         {...p}
         mode={mode}
+        drafts={drafts}
         onRetry={() => setAttempt((a) => a + 1)}
       />
       <AttemptHistory attempts={history} />
@@ -59,7 +66,9 @@ export default function PracticeView(p: PracticeProps) {
   );
 }
 
-function Sheet({ script, storyKey, title, tag, translation, words, next, credit, mode, onRetry }: PracticeProps & { mode: Mode; onRetry: () => void }) {
+function Sheet({ script, storyKey, title, tag, translation, words, next, credit, mode, drafts, onRetry }: PracticeProps & {
+  mode: Mode; drafts: React.RefObject<Partial<Record<Mode, string[]>>>; onRetry: () => void;
+}) {
   const router = useRouter();
   const { store, addAttempt } = useAuth();
   const [saveFailed, setSaveFailed] = useState(false);
@@ -69,7 +78,7 @@ function Sheet({ script, storyKey, title, tag, translation, words, next, credit,
     return { layout, flat };
   }, [words, mode]);
 
-  const [vals, setVals] = useState<string[]>(() => flat.map(() => ""));
+  const [vals, setVals] = useState<string[]>(() => drafts.current[mode] ?? flat.map(() => ""));
   const [done, setDone] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   const [showEn, setShowEn] = useState(false);
@@ -87,6 +96,7 @@ function Sheet({ script, storyKey, title, tag, translation, words, next, credit,
   const advance = (i: number) => (refs.current[i + 1] ?? submitRef.current)?.focus();
   const correct = done ? flat.map((u, i) => isCorrect(u, vals[i])) : [];
   const score = correct.filter(Boolean).length;
+  const missed = done ? flat.flatMap((u, i) => correct[i] ? [] : [{ k: u.kana, r: u.romaji, title }]) : [];
 
   const submit = () => {
     const detail: AttemptUnit[] = layout.flatMap(({ w, idx }, wi) =>
@@ -97,6 +107,7 @@ function Sheet({ script, storyKey, title, tag, translation, words, next, credit,
     );
     const right = detail.filter((u) => u.ok).length;
     setDone(true);
+    delete drafts.current[mode];
     store
       .recordAttempt({ script, textKey: storyKey, title, mode, score: right, total: flat.length, detail })
       .then(addAttempt)
@@ -115,7 +126,9 @@ function Sheet({ script, storyKey, title, tag, translation, words, next, credit,
   const onChange = (e: React.ChangeEvent<HTMLInputElement>, i: number) => {
     const raw = e.target.value;
     const clean = raw.replace(/\s+/g, "");
-    setVals((prev) => prev.map((v, j) => (j === i ? clean : v)));
+    const updated = vals.map((v, j) => j === i ? clean : v);
+    drafts.current[mode] = updated;
+    setVals(updated);
     if (clean !== raw) advance(i); // soft keyboards that insert a space
   };
   const onWordClick = (e: React.MouseEvent, wi: number) => {
@@ -128,13 +141,14 @@ function Sheet({ script, storyKey, title, tag, translation, words, next, credit,
   return (
     <>
       {done && (
-        <div className="banner" role="status" ref={bannerRef}>
-          <span className="score">
+        <div className="banner" ref={bannerRef}>
+          <span className="score" role="status">
             Score: {score} / {flat.length} {mode === "word" ? "words" : "characters"} correct ({Math.round((score / flat.length) * 100)}%)
           </span>
           <div className="btns">
+            {missed.length > 0 && <MistakeDrill missed={missed} label={missed.length === 1 ? "Practice this mistake" : `Practice these ${missed.length} mistakes`} />}
             <button onClick={onRetry}>Try Again</button>
-            {next && <button className="pri" onClick={() => router.push(next.href)}>{next.label}</button>}
+            {next && <button className={missed.length ? undefined : "pri"} onClick={() => router.push(next.href)}>{next.label}</button>}
           </div>
         </div>
       )}

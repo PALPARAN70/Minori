@@ -28,6 +28,35 @@ const boxes = () => screen.getAllByRole("textbox");
 beforeEach(() => localStorage.clear());
 
 describe("PracticeView", () => {
+  it("restores each mode’s unfinished answers and starts a fresh draft for a different story", async () => {
+    const user = userEvent.setup();
+    const page = view();
+    await user.type(boxes()[0], "watashi");
+    await user.click(screen.getByRole("button", { name: "By Character" }));
+    await user.type(boxes()[0], "wa");
+    await user.click(screen.getByRole("button", { name: "By Word" }));
+    expect(boxes()[0]).toHaveValue("watashi");
+    await user.click(screen.getByRole("button", { name: "By Character" }));
+    expect(boxes()[0]).toHaveValue("wa");
+    page.rerender(<AppProvider><PracticeView {...props} storyKey="hiragana:another" /></AppProvider>);
+    expect(boxes()[0]).toHaveValue("");
+  });
+
+  it("drills only mistakes from this submission and preserves its score", async () => {
+    const user = userEvent.setup();
+    view();
+    await user.type(boxes()[0], "watashi");
+    await user.click(screen.getByRole("button", { name: "Submit Paragraph" }));
+    await user.click(screen.getByRole("button", { name: "Practice these 2 mistakes" }));
+    const drill = within(screen.getByRole("dialog"));
+    expect(drill.getAllByRole("textbox")).toHaveLength(2);
+    await user.type(drill.getByRole("textbox", { name: /Romaji for は/ }), "ha");
+    await user.click(drill.getByRole("button", { name: "Check answers" }));
+    expect(drill.getByRole("status")).toHaveTextContent("1 of 2 correct");
+    await user.click(drill.getByRole("button", { name: "Close" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Score: 1 / 3");
+    expect(JSON.parse(localStorage.getItem("minori:attempts:v1")!)).toHaveLength(1);
+  });
   it("moves to the next box on Space and Enter without grading", async () => {
     const user = userEvent.setup();
     view();
@@ -46,6 +75,7 @@ describe("PracticeView", () => {
     await user.type(boxes()[2], "gakusei");
     await user.click(screen.getByRole("button", { name: "Submit Paragraph" }));
     expect(screen.getByRole("status")).toHaveTextContent("Score: 3 / 3 words correct (100%)");
+    expect(screen.queryByRole("button", { name: /mistake/i })).toBeNull();
     expect(await screen.findByRole("heading", { name: "Attempt history" })).toBeInTheDocument();
     expect(screen.getByText("3 / 3")).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem("minori:attempts:v1")!)[0]).toMatchObject({ score: 3, total: 3, pct: 100, textKey: "hiragana:test" });
