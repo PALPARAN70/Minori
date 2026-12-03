@@ -5,6 +5,7 @@ import {
 } from "./progress";
 import { deleteText as deleteLocalText, getText as getLocalText, loadTexts, saveText as saveLocalText, type SavedText } from "./storage";
 import type { Script, Word } from "./types";
+import { latestMisses, localReviewRounds, reviewPrefix, type ReviewRound, type ReviewSeed } from "./daily-review";
 
 export type NewAttempt = Omit<Attempt, "id" | "pct" | "at">;
 export type NewText = Omit<SavedText, "id" | "createdAt">;
@@ -22,9 +23,13 @@ export interface Store {
   attemptDetail(id: string): Promise<AttemptUnit[] | undefined>;
   /** The most recent attempts that saved their answers, oldest first. Used by the review page. */
   loadDetails(limit?: number): Promise<Attempt[]>;
+  loadDailyReview(): Promise<{ seeds: ReviewSeed[]; rounds: ReviewRound[] }>;
+  saveReviewRound(round: ReviewRound): Promise<void>;
 }
 
 export const localStore: Store = {
+  loadDailyReview: async () => ({ seeds: latestMisses(allAttempts()), rounds: localReviewRounds() }),
+  saveReviewRound: async round => localStorage.setItem(reviewPrefix + round.id, JSON.stringify(round)),
   listTexts: async (script) => loadTexts().filter((t) => !script || t.script === script),
   getText: async (id) => getLocalText(id),
   saveText: async (t) => saveLocalText(t),
@@ -62,8 +67,40 @@ function check<T>(res: { data: T | null; error: { message: string } | null }): T
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ATTEMPT_COLUMNS = "id,script,text_key,title,mode,score,total,pct,created_at";
 
+interface SeedRow { script: Script; k: string; r: string; title: string; created_at: string }
+interface RoundRow { id: string; created_at: string; day: string; answers: ReviewRound["answers"] }
+export const reviewRow = (round: ReviewRound): RoundRow => ({
+  id: round.id, created_at: new Date(round.at).toISOString(), day: round.day, answers: round.answers,
+});
+
+async function readReviewPages<T>(page: (start: number) => PromiseLike<{
+  data: T[] | null; error: { message: string } | null;
+}>) {
+  const rows: T[] = [];
+  while (true) {
+    const batch = check(await page(rows.length));
+    if (!batch.length) return rows;
+    rows.push(...batch);
+  }
+}
+
 /** Row-level security in supabase/schema.sql limits every query here to the signed-in user's own rows. */
 export const supabaseStore = (db: SupabaseClient): Store => ({
+  async loadDailyReview() {
+    const [seeds, rounds] = await Promise.all([
+      readReviewPages<SeedRow>(start => db.from("daily_review_misses").select("*")
+        .order("script").order("k").order("r").range(start, start + 499)),
+      readReviewPages<RoundRow>(start => db.from("daily_review_rounds").select("id,created_at,day,answers")
+        .order("id").range(start, start + 499)),
+    ]);
+    return {
+      seeds: seeds.map(({ created_at, ...s }) => ({ ...s, at: Date.parse(created_at) })),
+      rounds: rounds.map(({ created_at, ...r }) => ({ ...r, at: Date.parse(created_at) })),
+    };
+  },
+  async saveReviewRound(round) {
+    check(await db.from("daily_review_rounds").upsert(reviewRow(round), { onConflict: "id", ignoreDuplicates: true }));
+  },
   async listTexts(script) {
     let q = db.from("saved_texts").select("*").order("created_at", { ascending: false });
     if (script) q = q.eq("script", script);

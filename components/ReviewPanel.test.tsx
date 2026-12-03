@@ -12,6 +12,28 @@ function renderReview() {
 describe("Practice my mistakes", () => {
   beforeEach(() => localStorage.clear());
 
+  it("saves a due reading and keeps the new schedule after reopening Review", async () => {
+    const user = userEvent.setup();
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const attempt = await localStore.recordAttempt({
+      script: "hiragana", textKey: "hiragana:test", title: "Class", mode: "word", score: 0, total: 1,
+      detail: [{ k: "し", r: "shi", a: "", ok: false, w: 0 }],
+    });
+    localStorage.setItem("minori:attempts:v1", JSON.stringify([{ ...attempt, at: yesterday.getTime() }]));
+    const view = renderReview();
+    await user.click(await screen.findByRole("button", { name: "Start daily review" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Daily review" }));
+    await user.type(dialog.getByRole("textbox"), "si");
+    await user.click(dialog.getByRole("button", { name: "Check answers" }));
+    expect(await dialog.findByRole("status")).toHaveTextContent("1 of 1 correct");
+    await user.click(dialog.getByRole("button", { name: "Close" }));
+    view.unmount();
+    renderReview();
+    expect(await screen.findByText(/All caught up/)).toBeVisible();
+    expect((await localStore.loadDailyReview()).rounds[0].answers[0].ok).toBe(true);
+  });
+
   it("builds filtered rounds from saved answers and grades alternate spellings", async () => {
     const user = userEvent.setup();
     const words = [["は", "wa"], ["し", "shi"], ["ねこ", "neko"], ["きょう", "kyou"], ["すし", "sushi"], ["うみ", "umi"]];

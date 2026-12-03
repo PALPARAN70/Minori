@@ -47,7 +47,7 @@ Next.js (App Router) + React + TypeScript (strict), Supabase (Auth + Postgres vi
 - English meanings for imported text: bundled JMdict (needs a credit line, large data file) or an online dictionary API. Undecided.
 - A hard rate limit for `/api/analyze` (the current limiter is per server instance); a Vercel Firewall rule is the likely route.
 - Native-speaker review of stories; friendlier error messages for Supabase timeouts; customized confirmation email text.
-- Later ideas: spaced repetition, Claude-written stories at a chosen level, a mobile app.
+- Later ideas: Claude-written stories at a chosen level, a mobile app.
 
 ## Working agreements
 - Small, focused changes that follow existing patterns. Do not rewrite unrelated files.

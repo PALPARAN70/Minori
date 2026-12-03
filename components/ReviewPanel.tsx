@@ -7,6 +7,7 @@ import { mostMissed, trend } from "@/lib/review";
 import type { Script } from "@/lib/types";
 import { useAuth } from "./AppProvider";
 import MistakeDrill from "./MistakeDrill";
+import DailyReview from "./DailyReview";
 
 type Filter = "all" | Script;
 const FILTERS: { value: Filter; label: string }[] = [
@@ -15,7 +16,7 @@ const FILTERS: { value: Filter; label: string }[] = [
 ];
 
 export default function ReviewPanel() {
-  const { store, ready, attempts } = useAuth();
+  const { store, ready, attempts, user } = useAuth();
   const [filter, setFilter] = useState<Filter>("all");
   const [details, setDetails] = useState<Attempt[] | null>(null);
 
@@ -44,6 +45,7 @@ export default function ReviewPanel() {
         {missed.length > 0 && <MistakeDrill key={filter} missed={missed} />}
       </div>
 
+      {ready && <DailyReview key={user?.id ?? "guest"} store={store} script={script} attempts={attempts} />}
       <section className="card stack">
         <h2>Scores over time</h2>
         {!attempts ? (

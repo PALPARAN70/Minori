@@ -54,6 +54,33 @@ create policy "attempts: own rows" on public.attempts
 -- Signed-out visitors get nothing from these tables.
 revoke all on public.saved_texts, public.attempts from anon;
 
+-- Return one seed per missed reading, including attempts made before daily review existed.
+-- Invoker security applies the caller's existing attempts policy to this view.
+create or replace view public.daily_review_misses with (security_invoker = true) as
+select distinct on (a.script, u->>'k', u->>'r')
+  a.script, u->>'k' as k, u->>'r' as r, a.title, a.created_at
+from public.attempts a
+cross join lateral jsonb_array_elements(case when jsonb_typeof(a.detail) = 'array' then a.detail else '[]'::jsonb end) u
+where a.user_id = (select auth.uid()) and u->>'ok' = 'false' and u ? 'k' and u ? 'r'
+order by a.script, u->>'k', u->>'r', a.created_at desc, a.id;
+revoke all on public.daily_review_misses from public, anon;
+grant select on public.daily_review_misses to authenticated;
+
+create table if not exists public.daily_review_rounds (
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  created_at timestamptz not null,
+  day date not null,
+  answers jsonb not null check (jsonb_typeof(answers) = 'array' and jsonb_array_length(answers) between 1 and 5)
+);
+create index if not exists daily_review_rounds_user_idx on public.daily_review_rounds (user_id, id);
+alter table public.daily_review_rounds enable row level security;
+drop policy if exists "review rounds: own rows" on public.daily_review_rounds;
+create policy "review rounds: own rows" on public.daily_review_rounds for all to authenticated
+  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+revoke all on public.daily_review_rounds from public, anon;
+grant select, insert on public.daily_review_rounds to authenticated;
+
 -- Lets a signed-in user delete their own account. Their saved texts and attempts go with it (on delete cascade above).
 create or replace function public.delete_my_account()
 returns void

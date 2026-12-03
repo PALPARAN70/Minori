@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it } from "vitest";
 import { migrateLocal } from "./migrate";
-import { supabaseStore } from "./store";
+import { localStore, supabaseStore } from "./store";
 
 type Call = [string, ...unknown[]];
 
@@ -17,7 +17,7 @@ function fakeDb(results: Record<string, QueryResult | ((calls: Call[]) => QueryR
         get(_t, prop: string) {
           if (prop === "then") {
             return (resolve: (v: unknown) => void) => {
-              const op = entry.calls.find((c) => ["insert", "delete", "select"].includes(c[0]))![0];
+              const op = entry.calls.find((c) => ["insert", "upsert", "delete", "select"].includes(c[0]))![0];
               const result = results[`${table}.${op}`];
               resolve({ data: null, error: null, ...(typeof result === "function" ? result(entry.calls) : result) });
             };
@@ -36,6 +36,25 @@ const textRow = { id: ID, script: "kanji", title: "T", tag: "Wikipedia", words: 
 const attemptRow = { id: "a1", script: "kanji", text_key: `kanji:text:${ID}`, title: "T", mode: "word", score: 9, total: 10, pct: 90, created_at: "2026-01-02T00:00:00Z" };
 
 describe("supabaseStore", () => {
+  it("loads missed readings and dated review rounds and retries a save with the same id", async () => {
+    const created_at = new Date(attemptRow.created_at).toISOString();
+    const reading = { script: "kanji" as const, k: "本", r: "hon" };
+    const answers = [{ ...reading, ok: true }];
+    const row = { id: ID, day: "2026-01-02", created_at, answers };
+    const page = (data: unknown[]) => (calls: Call[]) => ({
+      data: calls.find(c => c[0] === "range")?.[1] === 0 ? data : [],
+    });
+    const { db, log } = fakeDb({
+      "daily_review_misses.select": page([{ ...reading, title: "Books", created_at }]),
+      "daily_review_rounds.select": page([row]),
+    });
+    const store = supabaseStore(db);
+    const { seeds, rounds } = await store.loadDailyReview();
+    expect(seeds[0]).toEqual({ ...reading, title: "Books", at: Date.parse(created_at) });
+    expect(rounds[0]).toEqual({ id: ID, day: row.day, answers, at: Date.parse(created_at) });
+    await store.saveReviewRound(rounds[0]);
+    expect(log.at(-1)?.calls).toContainEqual(["upsert", row, { onConflict: "id", ignoreDuplicates: true }]);
+  });
   it("lists a script's texts newest first and maps rows", async () => {
     const { db, log } = fakeDb({ "saved_texts.select": { data: [textRow] } });
     const [t] = await supabaseStore(db).listTexts("kanji");
@@ -80,6 +99,18 @@ describe("supabaseStore", () => {
 
 describe("migrateLocal", () => {
   beforeEach(() => localStorage.clear());
+
+  it("preserves guest review dates and keeps the guest round if import fails", async () => {
+    const round = { id: ID, at: Date.now(), day: "2026-01-02", answers: [{ script: "hiragana" as const, k: "あ", r: "a", ok: true }] };
+    await localStore.saveReviewRound(round);
+    const failed = fakeDb({ "daily_review_rounds.upsert": { error: { message: "offline" } } });
+    await expect(migrateLocal(failed.db)).rejects.toThrow("offline");
+    expect((await localStore.loadDailyReview()).rounds).toEqual([round]);
+    const ok = fakeDb({});
+    await migrateLocal(ok.db);
+    expect(ok.log[0].calls[0][1]).toMatchObject([{ id: ID, day: round.day, answers: round.answers }]);
+    expect((await localStore.loadDailyReview()).rounds).toEqual([]);
+  });
 
   it("moves guest data into the account, remapping text ids and dropping orphans", async () => {
     localStorage.setItem("minori:texts:v1", JSON.stringify([{ id: "ab12cd34", script: "kanji", title: "Mine", tag: "Pasted", words: [{ text: "私", reading: "わたし", punct: "", meaning: "" }], createdAt: 1000 }]));
