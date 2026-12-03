@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import SiteHeader from "@/components/SiteHeader";
 import AppProvider from "@/components/AppProvider";
 import MigrateBanner from "@/components/MigrateBanner";
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
           <ThemeToggle />
         </AppProvider>
+        <Analytics />
       </body>
     </html>
   );
