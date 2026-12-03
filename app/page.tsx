@@ -4,13 +4,13 @@ import KanaChart from "@/components/KanaChart";
 import ImportTextButton from "@/components/ImportTextButton";
 import ContinueLearning from "@/components/ContinueLearning";
 import { ScriptProgress } from "@/components/Progress";
-import { scripts } from "@/content";
+import { scripts, storyChoices } from "@/content";
 
 export default function Dashboard() {
   return (
     <>
       <PageHeader title="Reading practice" subtitle="Choose a script to start a story." />
-      <ContinueLearning stories={scripts.flatMap(c => c.stories.map(({ id, title, level }) => ({ id, title, level, script: c.slug })))} />
+      <ContinueLearning stories={storyChoices} />
       <section className="dash">
         {scripts.map((c) => (
           <article key={c.slug} className="dcard">

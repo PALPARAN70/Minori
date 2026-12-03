@@ -5,10 +5,22 @@ import {
 } from "./progress";
 import { deleteText as deleteLocalText, getText as getLocalText, loadTexts, saveText as saveLocalText, type SavedText } from "./storage";
 import type { Script, Word } from "./types";
+import { deviceDrafts } from "./practice-drafts";
 import { latestMisses, localReviewRounds, reviewPrefix, type ReviewRound, type ReviewSeed } from "./daily-review";
 
 export type NewAttempt = Omit<Attempt, "id" | "pct" | "at">;
 export type NewText = Omit<SavedText, "id" | "createdAt">;
+
+export function withDeviceDrafts(store: Store, owner: string) {
+  const drafts = deviceDrafts(owner);
+  return {
+    ...store, drafts,
+    async deleteText(text: SavedText) {
+      await store.deleteText(text);
+      drafts.remove(`${text.script}:text:${text.id}`);
+    },
+  };
+}
 
 /** Where saved texts and attempts live: this browser (guests) or the user's Supabase account. */
 export interface Store {

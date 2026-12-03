@@ -7,6 +7,7 @@ import PageHeader from "./PageHeader";
 import { isCorrect, unitsOf, type Mode, type Unit } from "@/lib/romaji";
 import type { Script, Word } from "@/lib/types";
 import type { AttemptUnit } from "@/lib/progress";
+import type { DraftAnswers } from "@/lib/practice-drafts";
 import AttemptHistory from "./AttemptHistory";
 import ListenButton from "./ListenButton";
 import MistakeDrill from "./MistakeDrill";
@@ -30,14 +31,33 @@ const scrollBehavior = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 
 export default function PracticeView(p: PracticeProps) {
-  return <PracticeSession key={p.storyKey} {...p} />;
+  const { user } = useAuth();
+  return <PracticeSession key={`${user?.id ?? "guest"}:${p.storyKey}`} {...p} />;
 }
 
 function PracticeSession(p: PracticeProps) {
-  const drafts = useRef<Partial<Record<Mode, string[]>>>({});
+  const drafts = useRef<DraftAnswers>({});
   const [mode, setMode] = useState<Mode>("word");
   const [attempt, setAttempt] = useState(0);
-  const { attempts } = useAuth();
+  const { attempts, store, ready } = useAuth();
+  const { storyKey, title, tag, words } = p;
+  useEffect(() => {
+    if (!ready) return;
+    const saved = store.drafts.read(storyKey);
+    if (!saved) return;
+    const restored: DraftAnswers = {};
+    for (const m of ["word", "char"] as const) {
+      const values = saved.answers[m];
+      if (values && values.length === words.reduce((n, w) => n + unitsOf(w, m).length, 0)) restored[m] = values;
+    }
+    if (!Object.keys(restored).length) { store.drafts.remove(storyKey); return; }
+    drafts.current = restored;
+    setMode(saved.mode);
+    setAttempt(n => n + 1);
+  }, [ready, store, storyKey, words]);
+  function persist(active: Mode) {
+    store.drafts.save({ storyKey, title, tag, mode: active, answers: drafts.current, at: Date.now() });
+  }
   const history = useMemo(
     () => (attempts ?? []).filter((a) => a.textKey === p.storyKey).sort((a, b) => a.at - b.at),
     [attempts, p.storyKey],
@@ -48,7 +68,11 @@ function PracticeSession(p: PracticeProps) {
       <PageHeader title={p.heading} subtitle="Type the romaji under each word." back={{ href: p.backHref, label: p.backLabel }}>
         <div className="seg" role="group" aria-label="Input mode">
           {(["word", "char"] as const).map((m) => (
-            <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>
+            <button key={m} disabled={!ready} aria-pressed={mode === m} onClick={() => {
+              if (m === mode) return;
+              if (Object.keys(drafts.current).length) persist(m);
+              setMode(m);
+            }}>
               {m === "word" ? "By Word" : "By Character"}
             </button>
           ))}
@@ -59,6 +83,7 @@ function PracticeSession(p: PracticeProps) {
         {...p}
         mode={mode}
         drafts={drafts}
+        persist={() => persist(mode)}
         onRetry={() => setAttempt((a) => a + 1)}
       />
       <AttemptHistory attempts={history} />
@@ -66,11 +91,11 @@ function PracticeSession(p: PracticeProps) {
   );
 }
 
-function Sheet({ script, storyKey, title, tag, translation, words, next, credit, mode, drafts, onRetry }: PracticeProps & {
-  mode: Mode; drafts: React.RefObject<Partial<Record<Mode, string[]>>>; onRetry: () => void;
+function Sheet({ script, storyKey, title, tag, translation, words, next, credit, mode, drafts, persist, onRetry }: PracticeProps & {
+  mode: Mode; drafts: React.RefObject<DraftAnswers>; persist: () => void; onRetry: () => void;
 }) {
   const router = useRouter();
-  const { store, addAttempt } = useAuth();
+  const { store, addAttempt, ready } = useAuth();
   const [saveFailed, setSaveFailed] = useState(false);
   const { layout, flat } = useMemo(() => {
     const flat: Unit[] = [];
@@ -87,8 +112,12 @@ function Sheet({ script, storyKey, title, tag, translation, words, next, credit,
   const bannerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (window.matchMedia("(pointer: fine)").matches) refs.current[0]?.focus({ preventScroll: true });
-  }, []);
+    if (!ready) return;
+    if (Object.keys(drafts.current).length || window.matchMedia("(pointer: fine)").matches) {
+      const firstEmpty = refs.current.find(input => input && !input.value);
+      (firstEmpty ?? submitRef.current)?.focus({ preventScroll: !Object.keys(drafts.current).length });
+    }
+  }, [ready, drafts]);
   useEffect(() => {
     if (done) bannerRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
   }, [done]);
@@ -107,10 +136,14 @@ function Sheet({ script, storyKey, title, tag, translation, words, next, credit,
     );
     const right = detail.filter((u) => u.ok).length;
     setDone(true);
-    delete drafts.current[mode];
+    const submitted = store.drafts.read(storyKey);
+    drafts.current = {};
     store
       .recordAttempt({ script, textKey: storyKey, title, mode, score: right, total: flat.length, detail })
-      .then(addAttempt)
+      .then(a => {
+        if (submitted && store.drafts.read(storyKey)?.at === submitted.at) store.drafts.remove(storyKey);
+        addAttempt(a);
+      })
       .catch(() => setSaveFailed(true));
   };
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, i: number) => {
@@ -128,6 +161,7 @@ function Sheet({ script, storyKey, title, tag, translation, words, next, credit,
     const clean = raw.replace(/\s+/g, "");
     const updated = vals.map((v, j) => j === i ? clean : v);
     drafts.current[mode] = updated;
+    persist();
     setVals(updated);
     if (clean !== raw) advance(i); // soft keyboards that insert a space
   };
@@ -174,6 +208,7 @@ function Sheet({ script, storyKey, title, tag, translation, words, next, credit,
                     <input
                       ref={(el) => { refs.current[i] = el; }}
                       value={vals[i]}
+                      disabled={!ready}
                       readOnly={done}
                       onChange={(e) => onChange(e, i)}
                       onKeyDown={(e) => onKeyDown(e, i)}
@@ -207,7 +242,7 @@ function Sheet({ script, storyKey, title, tag, translation, words, next, credit,
 
         {!done && (
           <div className="act">
-            <button ref={submitRef} className="pri big" onClick={submit}>Submit Paragraph</button>
+            <button ref={submitRef} disabled={!ready} className="pri big" onClick={submit}>Submit Paragraph</button>
           </div>
         )}
         <p className="tip">Press Space or Enter to jump to the next box. Type long vowels as written (きょう → kyou).</p>

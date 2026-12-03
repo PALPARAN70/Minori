@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import AppProvider from "./AppProvider";
 import PracticeView from "./PracticeView";
+import ContinueLearning from "./ContinueLearning";
 import type { Word } from "@/lib/types";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -28,6 +29,28 @@ const boxes = () => screen.getAllByRole("textbox");
 beforeEach(() => localStorage.clear());
 
 describe("PracticeView", () => {
+  it("resumes both modes from the dashboard, focuses the first empty box and clears a submitted draft", async () => {
+    const user = userEvent.setup();
+    const first = view();
+    await user.type(boxes()[0], "watashi");
+    await user.click(screen.getByRole("button", { name: "By Character" }));
+    await user.type(boxes()[0], "wa");
+    first.unmount();
+    const dashboard = render(<AppProvider><ContinueLearning stories={[]} /></AppProvider>);
+    expect(await screen.findByRole("link", { name: "Resume story" })).toHaveAttribute("href", "/hiragana/test");
+    dashboard.unmount();
+    const reopened = view();
+    expect(screen.getByRole("button", { name: "By Character" })).toHaveAttribute("aria-pressed", "true");
+    expect(boxes()[0]).toHaveValue("wa");
+    expect(boxes()[1]).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "By Word" }));
+    expect(boxes()[0]).toHaveValue("watashi");
+    await user.click(screen.getByRole("button", { name: "Submit Paragraph" }));
+    await screen.findByRole("heading", { name: "Attempt history" });
+    reopened.unmount();
+    view();
+    expect(boxes()[0]).toHaveValue("");
+  });
   it("restores each mode’s unfinished answers and starts a fresh draft for a different story", async () => {
     const user = userEvent.setup();
     const page = view();

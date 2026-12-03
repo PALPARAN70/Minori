@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Attempt } from "@/lib/progress";
 import { localStore } from "@/lib/store";
 import AppProvider from "./AppProvider";
-import ContinueLearning, { nextStory } from "./ContinueLearning";
+import ContinueLearning from "./ContinueLearning";
+import { nextStory } from "./useReadingChoice";
 
 const stories = [
   { id: "a", title: "A", script: "hiragana", level: "Beginner" },

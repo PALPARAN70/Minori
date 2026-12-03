@@ -45,7 +45,7 @@ export default function ReviewPanel() {
         {missed.length > 0 && <MistakeDrill key={filter} missed={missed} />}
       </div>
 
-      {ready && <DailyReview key={user?.id ?? "guest"} store={store} script={script} attempts={attempts} />}
+      {ready && <DailyReview key={user?.id ?? "guest"} script={script} />}
       <section className="card stack">
         <h2>Scores over time</h2>
         {!attempts ? (

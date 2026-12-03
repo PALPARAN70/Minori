@@ -17,3 +17,4 @@ export const scripts: ScriptInfo[] = [
 ];
 
 export const getScript = (slug: string) => scripts.find((s) => s.slug === slug);
+export const storyChoices = scripts.flatMap(c => c.stories.map(({ id, title, level }) => ({ id, title, level, script: c.slug })));

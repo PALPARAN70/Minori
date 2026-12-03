@@ -179,3 +179,7 @@ article.dcard:hover,article.dcard:focus-within{border-color:var(--pri)}
 .continue-story{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;padding:16px 20px;border-radius:14px;background:var(--tint)}
 .continue-story:empty{display:none}
 .continue-story a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;background:var(--pri);color:white;border-radius:10px;font-weight:600;text-decoration:none}
+.continue-story a.next-review{background:transparent;color:var(--prit);font-weight:500;text-decoration:underline;text-underline-offset:3px}
+.quest-complete{align-self:flex-start;background:var(--okbg);color:var(--ink);padding:3px 10px;border-radius:999px;font-size:14px}
+.quest-count{display:inline-grid;place-items:center;min-width:19px;height:19px;margin-left:5px;padding:0 4px;border-radius:99px;background:var(--pri);color:#fff;font-size:12px;font-variant-numeric:tabular-nums}
+.quest-link{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--pri);color:white;text-decoration:none;font-weight:600}

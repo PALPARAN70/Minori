@@ -11,7 +11,7 @@ Next.js (App Router) + React + TypeScript (strict), Supabase (Auth + Postgres vi
 - `npm start` after build, to check production behavior
 
 ## Layout
-- `app/` routes: `/` dashboard, `/[script]` story list, `/[script]/[id]` practice, `/[script]/text` and `/[script]/text/[id]` outsourced (user) text, `/login`, `/register`, `/account`, `/review`, `/auth/callback`, `api/analyze` (POST, kuromoji, rate limited)
+- `app/` routes: `/` dashboard, `/daily` daily reading goal and due reviews, `/[script]` story list, `/[script]/[id]` practice, `/[script]/text` and `/[script]/text/[id]` outsourced (user) text, `/login`, `/register`, `/account`, `/review`, `/auth/callback`, `api/analyze` (POST, kuromoji, rate limited)
 - `app/globals.css` — all styling, as CSS variables with light and dark values
 - `components/` — `PracticeView` (typing, grading, English glosses), `AttemptHistory` + `Modal` (view/delete attempts), `TextHub`, `StoryList`, `ReviewPanel`, auth forms, `AppProvider`, `ThemeToggle`, `ListenButton`
 - `content/` — built-in stories: `hiragana.ts`, `katakana.ts`, `kanji.ts`; `index.ts` registers them and sorts by level
@@ -21,6 +21,7 @@ Next.js (App Router) + React + TypeScript (strict), Supabase (Auth + Postgres vi
 ## How it works (keep these intact)
 - **Guest mode and accounts.** Everything works without an account (saved in the browser). With Supabase env vars set, people can sign in and data syncs to their account. All data access goes through `useAuth().store` (`Store` interface in `lib/store.ts`: `localStore` or `supabaseStore`). Do not call `localStorage` or Supabase directly from components. The app must still run when the env vars are missing.
 - **Guest to account import** is `MigrateBanner` + `lib/migrate.ts` (remaps text ids, drops orphaned attempts).
+- **Practice drafts** stay on this device, scoped to the guest or signed-in account. Access them through `useAuth().store.drafts`. Dashboard and Daily offer the most recently edited unfinished reading.
 - **Story token format:** `text/reading:meaning`. `_` in a meaning is a space. A trailing `、` or `。` is punctuation. The `/reading` part is only for kanji. Particles は を へ are typed as wa / o / e (also accept ha / wo / he). Common particles get default meanings from `PARTICLES` in `lib/romaji.ts`.
 - **Romaji grading:** `normalize()` accepts si/shi, ti/chi, tu/tsu, hu/fu, zi/ji, macrons and spaces. Long vowels are strict (きょう is `kyou`). Modes: By Word and By Character.
 - **Attempts** save every box (`AttemptUnit`: shown text, right romaji, typed answer, correct or not, word index) so past attempts can be reviewed. Signed-in attempt lists omit this detail for size; load it with `store.attemptDetail`.
