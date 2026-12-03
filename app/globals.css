@@ -114,10 +114,27 @@ article.dcard:hover,article.dcard:focus-within{border-color:var(--pri)}
 .mono{font:500 14px "JetBrains Mono",ui-monospace,monospace}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .note a{color:var(--prit)}
-.topbar{display:flex;justify-content:flex-end;align-items:center;gap:12px;min-height:44px;margin-bottom:8px}
+.site-header{--brand-image:url("/brand/minori-logo.svg");display:block;margin:0;background:var(--card);border-bottom:1px solid var(--bd)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .site-header{--brand-image:url("/brand/minori-logo-dark.svg")}}
+:root[data-theme="dark"] .site-header{--brand-image:url("/brand/minori-logo-dark.svg")}
+.site-bar{max-width:880px;margin:auto;padding:8px 24px;display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap}
+.brand{flex:0 0 142px;height:50px;background:var(--brand-image) center / contain no-repeat}
+.site-nav,.site-account{display:flex;align-items:center;gap:8px}
+.site-nav a,.site-account .back{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 10px;border-radius:8px;text-decoration:none;color:var(--mut);font-size:14px;font-weight:600}
+.site-nav a[aria-current=page]{background:var(--tint);color:var(--prit)}
+.site-nav a:hover,.site-account .back:hover{color:var(--prit);background:var(--fill)}
+.site-header a:focus-visible,.import-options a:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.site-account{margin-left:auto}
+.site-account:empty{display:none}
+.import-panel{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-top:24px;padding:20px;border:1px solid var(--bd);border-radius:16px;background:var(--tint)}
+.import-panel p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.import-options{display:grid;gap:8px}
+.import-options a{display:flex;align-items:center;gap:12px;min-height:48px;padding:4px 12px;border:1px solid var(--bd);border-radius:10px;color:var(--ink);text-decoration:none}
+.import-options a:hover{background:var(--fill)}
+.import-options span{color:var(--prit);font-size:20px}
+@media(max-width:580px){.site-bar{padding:6px 16px;gap:4px 12px}.site-account{gap:4px}.site-nav{order:1;width:100%;gap:4px}}
 .good{font-size:14px;color:var(--ink);margin:0}
 .banner .err{flex-basis:100%}
-.topbar{flex-wrap:wrap}
 .wg{display:flex;flex-direction:column;align-items:center;gap:2px}
 .gl{display:block;height:20px;line-height:20px;font-size:13px;font-weight:500;color:var(--prit);white-space:nowrap}
 .glossed .p{margin-top:22px}

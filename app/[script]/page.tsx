@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
 import KanaChart from "@/components/KanaChart";
 import { ScriptProgress } from "@/components/Progress";
-import ScriptTabs from "@/components/ScriptTabs";
 import StoryList from "@/components/StoryList";
 import { getScript, scripts } from "@/content";
 import { countWords, previewOf } from "@/lib/romaji";
@@ -22,9 +21,7 @@ export default async function ScriptPage({ params }: Props) {
   if (!info) notFound();
   return (
     <>
-      <PageHeader title={info.title} subtitle="Stories written by Claude, with translations and word meanings." back={{ href: "/", label: "← Dashboard" }}>
-        <ScriptTabs script={info.slug} active="stories" />
-      </PageHeader>
+      <PageHeader title={info.title} subtitle="Stories written by Claude, with translations and word meanings." back={{ href: "/", label: "← Dashboard" }} />
       <div className="stack">
         <div className="story-tools">
           <ScriptProgress script={info.slug} keys={info.stories.map((s) => `${info.slug}:${s.id}`)} />

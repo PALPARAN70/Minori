@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
-import AccountMenu from "@/components/AccountMenu";
+import SiteHeader from "@/components/SiteHeader";
 import AppProvider from "@/components/AppProvider";
 import MigrateBanner from "@/components/MigrateBanner";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -9,6 +8,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Minori · Japanese Reading Practice", template: "%s · Minori" },
   description: "Practice reading Japanese paragraphs word by word.",
+  icons: { icon: "/brand/minori-icon-small.svg" },
 };
 
 // Runs before first paint so a saved Light/Dark choice never flashes the wrong theme.
@@ -30,11 +30,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body suppressHydrationWarning>
         <AppProvider>
+          <SiteHeader />
           <div className="wrap">
-            <div className="topbar">
-              <Link className="back" href="/review">Review</Link>
-              <AccountMenu />
-            </div>
             <MigrateBanner />
             {children}
           </div>

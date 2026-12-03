@@ -20,7 +20,7 @@ export default function CustomPractice({ script, heading, id }: { script: Script
   }, [id, store, ready]);
 
   const back = `/${script}/text`;
-  const backLabel = "← Outsourced text";
+  const backLabel = "← Imported texts";
   if (text === undefined) return null;
   if (text === null) {
     return <PageHeader title={heading} subtitle="This text wasn’t found. Texts saved while signed out only exist in the browser that saved them." back={{ href: back, label: backLabel }} />;

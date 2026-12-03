@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
-import ScriptTabs from "@/components/ScriptTabs";
 import TextHub from "@/components/TextHub";
 import { getScript, scripts } from "@/content";
 
 type Props = { params: Promise<{ script: string }> };
 
-export const metadata: Metadata = { title: "Outsourced text" };
+export const metadata: Metadata = { title: "Import text" };
 export const dynamicParams = false;
 export const generateStaticParams = () => scripts.map((s) => ({ script: s.slug }));
 
@@ -16,9 +15,7 @@ export default async function TextPage({ params }: Props) {
   if (!info) notFound();
   return (
     <>
-      <PageHeader title={info.title} subtitle="Practice with text from outside the app." back={{ href: "/", label: "← Dashboard" }}>
-        <ScriptTabs script={info.slug} active="text" />
-      </PageHeader>
+      <PageHeader title="Import text" subtitle={`Create or revisit a ${info.title} reading practice.`} back={{ href: "/", label: "← Dashboard" }} />
       <TextHub script={info.slug} />
     </>
   );

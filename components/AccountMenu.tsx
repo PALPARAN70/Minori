@@ -9,7 +9,7 @@ export default function AccountMenu() {
   if (!enabled || !ready) return null;
   return user ? (
     <>
-      <Link className="back" href="/account">{user.email}</Link>
+      <Link className="back" href="/account">Account</Link>
       <button onClick={() => getSupabase().auth.signOut()}>Sign out</button>
     </>
   ) : (
